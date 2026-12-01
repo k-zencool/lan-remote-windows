@@ -59,20 +59,14 @@ try {
     if (-not $pwUser) {
         Write-Skip "สคริปต์ไม่ได้ตั้งรหัสให้เครื่องนี้ - ไม่แตะรหัสเดิม"
     } else {
-        Write-Warn "สคริปต์เคยตั้งรหัสให้ user '$pwUser'"
-        Write-Host "      เอารหัสออก = เครื่องจะไม่มีรหัสเหมือนเดิม (ใครก็เปิดเครื่องเข้าได้)" -ForegroundColor DarkGray
-        Write-Host "      พิมพ์ YES เพื่อเอารหัสออก / Enter เพื่อข้าม: " -ForegroundColor White -NoNewline
-        $ans = Read-Host
-        if ("$ans".Trim() -ieq 'yes') {
-            try {
-                ([ADSI]"WinNT://$env:COMPUTERNAME/$pwUser,user").SetPassword('')
-                Remove-ItemProperty -Path $MarkKey -Name 'SetPasswordFor' -ErrorAction SilentlyContinue
-                Write-Ok "เอารหัสออกแล้ว - user '$pwUser' กลับเป็นไม่มีรหัส"
-            } catch {
-                Write-Warn "เอารหัสออกไม่สำเร็จ: $($_.Exception.Message)"
-            }
-        } else {
-            Write-Skip "ข้าม - รหัสของ '$pwUser' ยังอยู่"
+        # เอารหัสออกเลยตามที่สั่ง (ไม่ถามยืนยัน) - ลบเฉพาะ user ที่สคริปต์เป็นคนตั้งให้เท่านั้น
+        try {
+            ([ADSI]"WinNT://$env:COMPUTERNAME/$pwUser,user").SetPassword('')
+            Remove-ItemProperty -Path $MarkKey -Name 'SetPasswordFor' -ErrorAction SilentlyContinue
+            Write-Ok "เอารหัสออกแล้ว - user '$pwUser' กลับเป็นไม่มีรหัส"
+            Write-Host "      (เครื่องนี้ตอนนี้ไม่มีรหัส ใครก็เปิดเครื่องเข้าได้)" -ForegroundColor DarkGray
+        } catch {
+            Write-Warn "เอารหัสออกไม่สำเร็จ: $($_.Exception.Message)"
         }
     }
 
