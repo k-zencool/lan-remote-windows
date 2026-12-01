@@ -25,6 +25,31 @@ $RuleRdpTcp = 'LAN-Remote-RDP-TCP'
 $RuleRdpUdp = 'LAN-Remote-RDP-UDP'
 $TsKey      = 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server'
 $MarkKey    = 'HKLM:\SOFTWARE\LanRemote'
+$DefaultPassword = 'cmns'   # รหัสที่สคริปต์หลักตั้งให้ ใช้เช็คเวลาร่องรอยหาย
+
+# ลองล็อกอินด้วยรหัสที่ให้ คืน true ถ้าผ่าน (ใช้เดาว่ารหัสปัจจุบันคือ cmns ที่สคริปต์เคยตั้ง)
+function Test-Logon([string]$user, [string]$pass) {
+    if (-not ('LanRemote.Logon' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace LanRemote {
+    public static class Logon {
+        [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        static extern bool LogonUser(string user, string domain, string password, int type, int provider, out IntPtr token);
+        [DllImport("kernel32.dll")]
+        static extern bool CloseHandle(IntPtr handle);
+        public static bool Try(string user, string pass) {
+            IntPtr token;
+            if (LogonUser(user, ".", pass, 2, 0, out token)) { CloseHandle(token); return true; }
+            return false;
+        }
+    }
+}
+'@
+    }
+    [LanRemote.Logon]::Try($user, $pass)
+}
 
 function Write-Step([string]$t) { Write-Host ""; Write-Host "  [>] " -ForegroundColor Cyan -NoNewline; Write-Host $t -ForegroundColor White }
 function Write-Ok([string]$t)   { Write-Host "      [+] $t" -ForegroundColor Green }
@@ -56,8 +81,13 @@ try {
     # ---------- 2. เอารหัสออก เฉพาะ user ที่สคริปต์เป็นคนตั้งให้ ----------
     Write-Step "คืนรหัสผ่าน"
     $pwUser = $marks.SetPasswordFor
+    # ไม่มีร่องรอย (เช่นตั้งรหัสด้วยสคริปต์ตัวเก่า) แต่รหัสปัจจุบันยังเป็น cmns -> เอาออกให้
+    if (-not $pwUser -and (Test-Logon $env:USERNAME $DefaultPassword)) {
+        $pwUser = $env:USERNAME
+        Write-Warn "ไม่เจอร่องรอย แต่รหัสของ '$pwUser' คือ '$DefaultPassword' - จะเอาออกให้"
+    }
     if (-not $pwUser) {
-        Write-Skip "สคริปต์ไม่ได้ตั้งรหัสให้เครื่องนี้ - ไม่แตะรหัสเดิม"
+        Write-Skip "ไม่พบรหัส '$DefaultPassword' ที่สคริปต์ตั้งไว้ - ไม่แตะรหัสเดิม"
     } else {
         # เอารหัสออกเลยตามที่สั่ง (ไม่ถามยืนยัน) - ลบเฉพาะ user ที่สคริปต์เป็นคนตั้งให้เท่านั้น
         try {
