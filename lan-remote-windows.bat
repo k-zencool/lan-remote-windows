@@ -106,6 +106,17 @@ function Write-Banner {
     foreach ($line in $logo) { Write-Host $line -ForegroundColor Green; if ($Fx) { Start-Sleep -Milliseconds 60 } }
     Write-Host ("  " + ('═' * ($Width + 2))) -ForegroundColor DarkGreen
     Write-Host "   รีโมทเข้าเครื่องนี้ เฉพาะเครื่องในวงแลนเดียวกัน" -ForegroundColor DarkGray
+    # ลายเซ็นคนทำ
+    $sig = @'
+ _  __    __________ _   _  ____ ___   ___  _
+| |/ /   |__  / ____| \ | |/ ___/ _ \ / _ \| |
+| ' /_____ / /|  _| |  \| | |  | | | | | | | |
+| . \_____/ /_| |___| |\  | |__| |_| | |_| | |___
+|_|\_\   /____|_____|_| \_|\____\___/ \___/|_____|
+'@ -split "`r?`n"
+    Write-Host ""
+    Write-Host "   ─── สคริปต์โดย ───" -ForegroundColor DarkGray
+    foreach ($line in $sig) { Write-Host ("  " + $line) -ForegroundColor DarkGreen }
 }
 
 # ฉากเปิด: ฝนตัวเลข โลโก้ แล้วบรรทัดสถานะ (ชื่อเครื่องกับ user เป็นค่าจริง)
